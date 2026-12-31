@@ -4,8 +4,13 @@ export const seedProjects = [
   { slug: 'mini-films', title: 'Mini Films', client: 'Mini Films', service: 'influencer-marketing', image: '/img/minifilms.webp', summary: 'An influencer marketing project for Mini Films.' }
 ];
 
+// Real client testimonials for the static (Netlify) site, for example:
+// { quote: 'What they said', name: 'Client name', role: 'Founder, Company' }
+export const seedTestimonials = [];
+
 export const seedPosts = [
   {
+    updated: '2026-12-31',
     slug: 'influencer-marketing-cost-india', title: 'How much does influencer marketing cost in India?',
     description: 'What decides the price of an influencer campaign in India, what quotes often leave out, and how to plan a first budget without overspending.',
     body: `
@@ -46,6 +51,7 @@ We publish our starting price on the [influencer marketing page](/services/influ
 Want a number for your own campaign? [Send us a short brief](/contact) and we will reply within two working days.
 ` },
   {
+    updated: '2026-12-31',
     slug: 'nano-micro-macro-influencers', title: 'Nano, micro or macro influencers: which should you choose?',
     description: 'A plain comparison of nano, micro and macro influencers for Indian brands, with follower ranges, strengths, risks and when to use each.',
     body: `
@@ -84,6 +90,7 @@ When timing and scale matter more than precision. A film release or national lau
 If you would rather not do this by hand, [our influencer team](/services/influencer-marketing) shortlists creators for you.
 ` },
   {
+    updated: '2026-12-31',
     slug: 'influencer-brief-template', title: 'How to write an influencer brief (with a template you can copy)',
     description: 'A one-page influencer brief template covering goals, key messages, deliverables, disclosure, approvals and payment, with tips for better content.',
     body: `
@@ -119,6 +126,7 @@ Yes, for product claims and factual accuracy. Keep feedback short and in one mes
 Need someone to handle briefs and follow-ups? [Talk to us](/contact).
 ` },
   {
+    updated: '2026-12-31',
     slug: 'influencer-disclosure-rules-india', title: 'Influencer ad disclosure in India: what brands should know',
     description: 'How ASCI guidelines and the government’s Endorsements Know-hows expect influencers in India to label paid posts, barter and free products.',
     body: `

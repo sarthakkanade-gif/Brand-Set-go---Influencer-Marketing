@@ -3,7 +3,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 import crypto from 'node:crypto';
 import { DATA_DIR } from './config.js';
-import { seedPosts, seedProjects } from './seed.js';
+import { seedPosts, seedProjects, seedTestimonials } from './seed.js';
 
 fs.mkdirSync(path.join(DATA_DIR, 'uploads'), { recursive: true });
 export const db = new DatabaseSync(path.join(DATA_DIR, 'site.db'));
@@ -36,8 +36,9 @@ export const setSetting = (k, v) => run('INSERT INTO settings VALUES(?,?) ON CON
 // Seed starter content once. Anything deleted in the admin panel stays deleted.
 if (!setting('seeded')) {
   const now = Date.now();
-  for (const p of seedPosts) run('INSERT INTO posts(slug,title,description,body,published,created,updated) VALUES(?,?,?,?,1,?,?)', p.slug, p.title, p.description, p.body.trim(), now, now);
+  for (const p of seedPosts) run('INSERT INTO posts(slug,title,description,body,published,created,updated) VALUES(?,?,?,?,1,?,?)', p.slug, p.title, p.description, p.body.trim(), Date.parse(p.updated), Date.parse(p.updated));
   seedProjects.forEach((p, i) => run('INSERT INTO projects(slug,title,client,service,summary,body,image,sort,published,updated) VALUES(?,?,?,?,?,?,?,?,1,?)', p.slug, p.title, p.client, p.service, p.summary, '', p.image, i, now));
+  seedTestimonials.forEach((t, i) => run('INSERT INTO testimonials(quote,name,role,sort,published) VALUES(?,?,?,?,1)', t.quote, t.name, t.role || '', i));
   setSetting('seeded', '1');
 }
 // Secret behind the anonymous visitor hash.

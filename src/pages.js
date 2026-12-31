@@ -2,7 +2,7 @@ import { all, get } from './db.js';
 import { esc, markdown, fmtDate } from './util.js';
 import { page, crumbs, crumbSchema, faqSchema, faqList, abs, ORG } from './layout.js';
 import { company, contact, digits, clients, services, svc, inr, priceOf, fill, metaFor, phases, reasons, extras, faqs, roles, forms } from './content.js';
-import { SITE_URL } from './config.js';
+import { SITE_URL, STATIC, SHEET_URL, GA_ID } from './config.js';
 
 const posts = (n = 100) => all('SELECT * FROM posts WHERE published=1 ORDER BY created DESC, id LIMIT ?', n);
 const projects = () => all('SELECT * FROM projects WHERE published=1 ORDER BY sort, id');
@@ -134,16 +134,16 @@ function form(kind, values = {}, errors = {}) {
   const f = forms[kind];
   const field = (x) => {
     const id = `f-${x.name}`, v = values[x.name] || '', err = errors[x.name];
-    const a = `id="${id}" name="${x.name}"${x.required ? ' required' : ''}${err ? ` aria-invalid="true"` : ''}${err || x.hint ? ` aria-describedby="${id}-h"` : ''}${x.auto ? ` autocomplete="${x.auto}"` : ''}`;
+    const a = `id="${id}" name="${x.name}"${x.required ? ' required' : ''}${err ? ` aria-invalid="true"` : ''}${err || x.hint ? ` aria-describedby="${id}-h"` : ''}${x.type === 'tel' ? ' pattern="[\\d\\s\\(\\)+.\\-]{8,20}" title="Enter a valid phone number"' : ''}${x.auto ? ` autocomplete="${x.auto}"` : ''}`;
     const input = x.options ? `<select ${a}><option value="">Choose one</option>${x.options.map((o) => `<option${o === v ? ' selected' : ''}>${esc(o)}</option>`).join('')}</select>`
       : x.area ? `<textarea ${a} rows="5" maxlength="${x.max}">${esc(v)}</textarea>` : `<input ${a} type="${x.type}" maxlength="${x.max}" value="${esc(v)}">`;
     return `<div class="f${x.wide ? ' wide' : ''}"><label for="${id}">${x.label}${x.required ? '' : ' <i>(optional)</i>'}</label>${input}${err ? `<p class="err" id="${id}-h">${esc(err)}</p>` : x.hint ? `<p class="hint" id="${id}-h">${x.hint}</p>` : ''}</div>`;
   };
-  return `<form class="lead-form" id="form" method="post" action="/forms/${kind}" data-form="${f.title}">
+  return `<form class="lead-form" id="form" method="post" action="${STATIC ? esc(SHEET_URL) : `/forms/${kind}`}" data-form="${f.title}">
 ${Object.keys(errors).length ? `<p class="err sum wide" role="alert">${esc(errors._ || 'Please check the highlighted fields.')}</p>` : ''}
 ${f.fields.map(field).join('')}
 <div class="trap" aria-hidden="true"><label>Leave this empty<input name="website" tabindex="-1" autocomplete="off"></label></div>
-<input type="hidden" name="_channel" value="${esc(values._channel)}"><input type="hidden" name="_ref" value="${esc(values._ref)}"><input type="hidden" name="_landing" value="${esc(values._landing)}">
+${STATIC ? `<input type="hidden" name="_form" value="${kind}"><p class="err sum wide" role="alert" id="form-error" hidden></p>` : ''}<input type="hidden" name="_channel" value="${esc(values._channel)}"><input type="hidden" name="_ref" value="${esc(values._ref)}"><input type="hidden" name="_landing" value="${esc(values._landing)}">
 <div class="wide"><button class="btn" type="submit">${f.button}</button><p class="hint">We use these details only to reply to you. See our <a href="/privacy">privacy page</a>.</p></div></form>`;
 }
 
@@ -172,15 +172,36 @@ export const formPages = { brand: contactPage, creator: creators, career: career
 
 export function thanks(kind) {
   const m = { brand: 'We have your enquiry and will reply within two working days.', creator: 'You are on our list. We will message you when a campaign fits your audience.', career: 'We have your application. If it is a match, we will contact you.' }[kind] || 'We have your message.';
-  return page({ path: '/thank-you', noindex: true, title: 'Thank you', description: 'Your message has been sent.', body: `<section class="head tall"><div class="wrap"><h1>Got it. Thank you.</h1><p class="lead">${m}</p><div class="acts"><a class="btn dark" href="/">Back to home</a><a class="link" href="/guides">Read our guides</a></div></div></section>` });
+  return page({ path: STATIC ? `/thank-you/${kind}` : '/thank-you', noindex: true, title: 'Thank you', description: 'Your message has been sent.', body: `<section class="head tall"><div class="wrap"><h1>Got it. Thank you.</h1><p class="lead">${m}</p><div class="acts"><a class="btn dark" href="/">Back to home</a><a class="link" href="/guides">Read our guides</a></div></div></section>` });
 }
 export const notFound = () => page({ path: '/404', noindex: true, title: 'Page not found', description: 'This page does not exist.', body: `<section class="head tall"><div class="wrap"><h1>This page wandered off.</h1><p class="lead">The link may be old or mistyped. Try one of these instead.</p><div class="acts"><a class="btn dark" href="/">Go to home</a><a class="link" href="/services">See services</a></div></div></section>` });
+
+const staticPrivacy = (k) => `
+## What you send us
+When you submit a form we receive what you typed: your name, contact details and message. We also receive how you reached the site, such as a search engine or a campaign link. We use this to reply to you, consider your application, and understand which channels bring enquiries.
+
+Responses are stored in our Google account, in Google Sheets and Gmail. If a form cannot be sent, we offer WhatsApp instead, and WhatsApp's own privacy terms then apply.
+${GA_ID ? `
+## What we measure
+If you allow it, Google Analytics counts page visits and clicks using cookies, and Google processes that data for us. If you choose "No thanks", it is never loaded. You can change your mind with "Cookie choices" at the bottom of any page.
+` : ''}
+How you arrived is kept in your browser's session storage until you close the tab. The website is hosted by Netlify, which handles technical details such as IP addresses to deliver pages and keep them secure.
+
+## How long we keep it
+Form responses are kept until they are no longer needed or you ask us to delete them.
+
+## Who can see it
+Only the Brand Set Go team, and the providers named above that handle data for us. We do not sell personal data. If you apply as a creator, we may share your public profile and agreed details with a brand after you express interest in its campaign.
+
+## Your choices
+You can ask to see, correct or delete your details. Email [${k.email}](mailto:${k.email}).
+`;
 
 export function privacy() {
   const c = [['Privacy', '/privacy']], k = contact();
   return page({
     path: '/privacy', title: 'Privacy', description: 'What Brand Set Go collects through this website, why, how long it is kept, and how to have your details removed.', schema: [crumbSchema(c)],
-    body: `${head(c, 'Privacy', 'What this website collects and why, in plain words.')}<article class="wrap sec first prose">${markdown(`
+    body: `${head(c, 'Privacy', 'What this website collects and why, in plain words.')}<article class="wrap sec first prose">${markdown(STATIC ? staticPrivacy(k) : `
 ## What you send us
 When you submit a form we store what you typed: your name, contact details and message. We also store how you reached the site, such as a search engine or a campaign link. We use this to reply to you, consider your application, and understand which channels bring enquiries.
 
@@ -202,11 +223,12 @@ You can ask to see, correct or delete your details. Email [${k.email}](mailto:${
 }
 
 const staticPaths = ['/', '/services', ...services.map((s) => `/services/${s.slug}`), '/work', '/about', '/guides', '/faq', '/creators', '/careers', '/contact', '/privacy'];
+export const pagePaths = () => [...staticPaths, ...posts().map((p) => `/guides/${p.slug}`), ...projects().filter((p) => p.body).map((p) => `/work/${p.slug}`)];
 export function sitemap() {
   const u = [...staticPaths.map((p) => [p]), ...posts().map((p) => [`/guides/${p.slug}`, p.updated]), ...projects().filter((p) => p.body).map((p) => [`/work/${p.slug}`, p.updated])];
   return `<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n${u.map(([p, m]) => `<url><loc>${esc(abs(p))}</loc>${m ? `<lastmod>${new Date(m).toISOString().slice(0, 10)}</lastmod>` : ''}</url>`).join('\n')}\n</urlset>`;
 }
-export const robots = () => `# Search engines and AI assistants are welcome.\nUser-agent: *\nAllow: /\nDisallow: /admin\nDisallow: /api/\nDisallow: /thank-you\n\nSitemap: ${SITE_URL}/sitemap.xml\n`;
+export const robots = () => `# Search engines and AI assistants are welcome.\nUser-agent: *\nAllow: /\n${STATIC ? '' : 'Disallow: /admin\nDisallow: /api/\n'}Disallow: /thank-you\n\nSitemap: ${SITE_URL}/sitemap.xml\n`;
 export function llms(full = false) {
   const k = contact();
   return `# Brand Set Go

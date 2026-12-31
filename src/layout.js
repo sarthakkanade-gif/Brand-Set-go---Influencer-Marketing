@@ -1,6 +1,6 @@
 import fs from 'node:fs';
 import path from 'node:path';
-import { SITE_URL } from './config.js';
+import { SITE_URL, STATIC, SHEET_URL, GA_ID } from './config.js';
 import { esc, sha } from './util.js';
 import { company, contact, digits, services } from './content.js';
 import { setting } from './db.js';
@@ -60,7 +60,7 @@ ${verify.map(([n, v]) => `<meta name="${n}" content="${esc(v)}">`).join('\n')}
 <script src="${asset('/js/site.js')}" defer></script>
 ${ld({ '@context': 'https://schema.org', '@graph': [orgSchema(), { '@type': 'WebSite', '@id': `${SITE_URL}/#website`, url: `${SITE_URL}/`, name: company.name, publisher: { '@id': ORG }, inLanguage: 'en-IN' }, ...schema] })}
 </head>
-<body class="${cls}">
+<body class="${cls}"${STATIC ? ` data-static data-sheet="${esc(SHEET_URL)}" data-ga="${esc(GA_ID)}" data-wa="${digits(c.phone)}"` : ''}>
 <a class="skip" href="#main">Skip to content</a>
 <header class="top">
   <a class="logo" href="/" aria-label="Brand Set Go home"><img src="/img/logo.webp" alt="Brand Set Go" width="420" height="300"></a>
@@ -77,8 +77,9 @@ ${body}
     <div><h2>Company</h2><ul><li><a href="/about">About</a></li><li><a href="/work">Work</a></li><li><a href="/guides">Guides</a></li><li><a href="/faq">FAQ</a></li><li><a href="/careers">Careers</a></li><li><a href="/creators">For creators</a></li></ul></div>
     <div><h2>Talk to us</h2><ul><li><a href="mailto:${esc(c.email)}">${esc(c.email)}</a></li><li><a href="tel:+${digits(c.phone)}">${esc(c.phone)}</a></li><li><a href="${wa}">WhatsApp</a></li>${social.map(([n, u]) => `<li><a href="${esc(u)}" rel="noopener">${n}</a></li>`).join('')}</ul></div>
   </div>
-  <div class="wrap legal"><span>© ${new Date().getFullYear()} Brand Set Go</span><a href="/privacy">Privacy</a></div>
+  <div class="wrap legal"><span>© ${new Date().getFullYear()} Brand Set Go</span><a href="/privacy">Privacy</a>${STATIC && GA_ID ? '<button type="button" data-consent>Cookie choices</button>' : ''}</div>
 </footer>
+${STATIC && GA_ID ? `<div class="consent" id="consent" role="region" aria-label="Cookie choice" hidden><p>May we use Google Analytics cookies to see how people use this site? <a href="/privacy">Privacy</a></p><div><button class="btn" type="button" data-choice="yes">Allow</button><button class="btn" type="button" data-choice="no">No thanks</button></div></div>` : ''}
 <div class="buddy" id="buddy">
   <div class="bubble" id="bubble" hidden><p>Hi! What do you need?</p><a href="/contact" data-track="Mascot: Get a quote">Get a quote</a><a href="${wa}" data-track="Mascot: WhatsApp">Chat on WhatsApp</a><a href="/creators" data-track="Mascot: I am a creator">I’m a creator</a></div>
   <button type="button" aria-expanded="false" aria-controls="bubble" aria-label="Quick help" data-track="Mascot opened"><img src="/img/mascot-sm.webp" alt="" width="213" height="321"></button>

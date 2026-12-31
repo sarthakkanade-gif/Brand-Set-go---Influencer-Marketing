@@ -7,6 +7,11 @@ export const PORT = Number(env.PORT || 3000);
 export const DATA_DIR = path.resolve(env.RAILWAY_VOLUME_MOUNT_PATH || env.DATA_DIR || './data');
 export const PROD = env.NODE_ENV === 'production';
 
+// Set by scripts/build.js, which writes the site as plain files for Netlify.
+export const STATIC = env.STATIC_SITE === '1';
+export const SHEET_URL = env.SHEET_URL || '';
+export const GA_ID = env.GA_ID || '';
+
 // Which header to trust for the visitor's address: '' (none), 'x-forwarded-for', or another header name.
 const onRailway = Boolean(env.RAILWAY_ENVIRONMENT_ID || env.RAILWAY_PROJECT_ID);
 const trust = env.TRUST_PROXY || '0';

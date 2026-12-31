@@ -10,10 +10,38 @@
       sessionStorage.setItem('bsg', JSON.stringify(first));
     }
   } catch { /* storage blocked */ }
+  // Plain-file version of the site: analytics go to Google (only with consent) and forms to a Google Sheet.
+  const cfg = d.body.dataset, isStatic = 'static' in cfg;
+  const gtag = function () { (window.dataLayer = window.dataLayer || []).push(arguments); };
+  let gaOn = false;
+  const startGa = () => {
+    if (gaOn || !cfg.ga) return;
+    gaOn = true;
+    gtag('js', new Date()); gtag('config', cfg.ga);
+    const s = d.createElement('script'); s.async = true; s.src = 'https://www.googletagmanager.com/gtag/js?id=' + encodeURIComponent(cfg.ga); d.head.append(s);
+  };
   const send = (o) => {
+    if (isStatic) { if (gaOn && o.t === 'click') gtag('event', 'site_click', { label: o.l, link_url: o.h || '' }); return; }
     const b = JSON.stringify({ p: L.pathname, ...o });
     if (!(navigator.sendBeacon && navigator.sendBeacon('/api/e', b))) fetch('/api/e', { method: 'POST', body: b, keepalive: true }).catch(() => {});
   };
+  const box = d.getElementById('consent');
+  if (box) {
+    let choice = null;
+    try { choice = localStorage.getItem('bsg-consent'); } catch { /* storage blocked */ }
+    if (choice === 'yes') startGa(); else if (choice !== 'no') box.hidden = false;
+    box.addEventListener('click', (e) => {
+      const c = e.target.dataset.choice;
+      if (!c) return;
+      try { localStorage.setItem('bsg-consent', c); } catch { /* storage blocked */ }
+      box.hidden = true;
+      if (c === 'yes') return startGa();
+      if (!gaOn) return;
+      d.cookie.split('; ').map((x) => x.split('=')[0]).filter((n) => n.startsWith('_ga')).forEach((n) => ['', '; domain=.' + L.hostname.replace(/^www\./, '')].forEach((h) => { d.cookie = n + '=; Max-Age=0; path=/' + h; }));
+      L.reload();
+    });
+    d.querySelector('[data-consent]').addEventListener('click', () => { box.hidden = false; });
+  }
   const q = new URLSearchParams(L.search);
   let internal = false;
   try { internal = new URL(d.referrer).host === L.host; } catch { /* no referrer */ }
@@ -40,7 +68,34 @@
     set('_landing', first.landing); set('_ref', first.ref); set('_channel', first.us ? first.us + '|' + first.um : '');
     let started = false;
     form.addEventListener('input', () => { if (!started) { started = true; send({ t: 'click', l: 'Form started: ' + form.dataset.form }); } });
-    form.addEventListener('submit', () => { const b = form.querySelector('[type=submit]'); setTimeout(() => { b.disabled = true; b.textContent = 'Sending…'; }); });
+    if (isStatic) {
+      const want = q.get('service'), sel = form.elements.service;
+      if (want && sel) sel.value = [...sel.options].some((o) => o.value === want) ? want : '';
+      const btn = form.querySelector('[type=submit]'), text = btn.textContent, err = d.getElementById('form-error');
+      const waLink = (data) => {
+        const lines = ['Hi Brand Set Go! (' + form.dataset.form + ')'];
+        for (const [k, v] of data) if (v && !k.startsWith('_') && k !== 'website') lines.push(form.elements[k].labels[0].firstChild.textContent.trim() + ': ' + v);
+        return 'https://wa.me/' + cfg.wa + '?text=' + encodeURIComponent(lines.join('\n').slice(0, 1800));
+      };
+      form.addEventListener('submit', async (e) => {
+        e.preventDefault();
+        const data = new FormData(form);
+        if (!cfg.sheet) { L.href = waLink(data); return; }
+        btn.disabled = true; btn.textContent = 'Sending…'; err.hidden = true;
+        try {
+          const r = await fetch(cfg.sheet, { method: 'POST', body: new URLSearchParams(data), signal: AbortSignal.timeout(25000) });
+          const out = await r.json();
+          if (!out.ok) throw new Error('refused');
+          if (gaOn) gtag('event', 'generate_lead', { form: form.dataset.form });
+          setTimeout(() => { L.href = '/thank-you/' + form.elements._form.value; }, gaOn ? 300 : 0);
+        } catch {
+          const a = d.createElement('a'); a.href = waLink(data); a.textContent = 'Send it on WhatsApp instead';
+          err.replaceChildren('We could not confirm that your message was sent. ', a, '. Your answers are still here.');
+          err.hidden = false; err.scrollIntoView({ block: 'center' });
+          btn.disabled = false; btn.textContent = text;
+        }
+      });
+    } else form.addEventListener('submit', () => { const b = form.querySelector('[type=submit]'); setTimeout(() => { b.disabled = true; b.textContent = 'Sending…'; }); });
     addEventListener('pageshow', (e) => { if (e.persisted) L.reload(); });
     const bad = form.querySelector('[aria-invalid]');
     if (bad) bad.focus();

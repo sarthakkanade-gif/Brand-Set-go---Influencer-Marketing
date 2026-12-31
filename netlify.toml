@@ -1,5 +1,6 @@
-# Netlify only forwards brandsetgo.in to www.brandsetgo.in, which runs on Railway.
-# Do not publish this until www points to Railway, or visitors get a redirect loop.
 [build]
-  command = ""
-  publish = "netlify"
+  command = "npm run build"
+  publish = "dist"
+
+[build.environment]
+  NODE_VERSION = "22"

@@ -1,6 +1,27 @@
 # Brand Set Go website
 
-The public website, form inbox, visitor analytics and admin panel in one Node.js app. It has no npm dependencies. Data lives in one SQLite file.
+One set of pages, two ways to run it:
+
+- **Netlify version (in use):** plain files, free. Forms go to a Google Sheet with an email alert. Visits and clicks go to Google Analytics.
+- **Admin panel version (optional):** the same site as a Node.js app with its own inbox, analytics and `/admin`. Needs a host with storage.
+
+## Netlify version
+
+Netlify runs `npm run build` and publishes `dist/`, as set in `netlify.toml`.
+
+1. Connect the Google Sheet: follow [google-sheet/README.md](google-sheet/README.md).
+2. Create a Google Analytics property for the site and copy its ID (`G-...`).
+3. Put both in `site.settings.json`:
+   - `sheetUrl`: while it is empty, forms open WhatsApp with the answers filled in.
+   - `analyticsId`: while it is empty, nothing is counted and no cookie notice shows.
+4. Publish from GitHub, or run `npm run build` and upload the `dist` folder on Netlify's Deploys page.
+5. Submit `https://brandsetgo.in/sitemap.xml` in Google Search Console and Bing Webmaster Tools.
+
+In Google Analytics, clicks arrive as the event `site_click` and sent forms as `generate_lead`. To see which button was clicked, add a custom dimension for the event parameter `label` (**Admin > Custom definitions**). Only visitors who accept cookies are counted.
+
+To change content: testimonials, guides and projects are in `src/seed.js`; services, prices and FAQ are in `src/content.js`.
+
+# Admin panel version
 
 ## Run it on your computer
 
@@ -23,7 +44,7 @@ You need a paid Railway plan (Hobby is enough) because the site needs permanent 
 3. **Add variables.** Open **Variables**, then the raw editor, and paste this with your own email and password:
 
    ```
-   SITE_URL=https://www.brandsetgo.in
+   SITE_URL=https://brandsetgo.in
    ADMIN_EMAIL=you@example.com
    ADMIN_PASSWORD=choose-a-long-password
    RAILWAY_RUN_UID=0
@@ -32,14 +53,8 @@ You need a paid Railway plan (Hobby is enough) because the site needs permanent 
    `RAILWAY_RUN_UID=0` lets the app claim the volume. The app then drops root access straight away.
 4. **Set the health check** path to `/healthz` in the deploy settings. Keep the service at one replica.
 5. **Deploy,** then generate a Railway domain under **Networking**. Open it and test every form and `/admin`.
-6. **Move `www` to Railway.** The domain's DNS is managed at Hostinger.
-   - In Railway, add the custom domain `www.brandsetgo.in`. It shows a CNAME and a TXT record.
-   - In Netlify, remove `www.brandsetgo.in` from the site's domains if it is listed. Keep `brandsetgo.in`.
-   - In Hostinger's DNS zone, replace the existing `www` CNAME with Railway's value and add the TXT record.
-   - Do not touch the MX and other TXT records. They run your Google email.
-   - Wait until Railway shows the domain as verified and https://www.brandsetgo.in opens the new site.
-7. **Forward the bare domain.** Railway cannot serve `brandsetgo.in` through Hostinger DNS, so Netlify keeps it and forwards to `www`. Only after step 6 works, merge this branch into `main` if Netlify publishes from it. If it does not, upload the `netlify` folder in Netlify's Deploys page. Then set Railway to deploy from `main`.
-8. **Tell search engines.** Verify the site in Google Search Console and Bing Webmaster Tools (**Admin > Settings > Site verification**) and submit `https://www.brandsetgo.in/sitemap.xml`.
+6. **Move the domain.** Point `brandsetgo.in` at Railway. DNS is managed at Hostinger, which Railway lists as unable to serve a bare domain from it, so this needs a DNS provider with CNAME flattening. Do not touch the MX and other TXT records. They run the Google email.
+7. **Tell search engines.** Verify the site in Google Search Console and Bing Webmaster Tools (**Admin > Settings > Site verification**) and submit `https://brandsetgo.in/sitemap.xml`.
 
 After the first login, delete `ADMIN_PASSWORD` from the variables. It is only read when no admin exists.
 
