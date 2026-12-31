@@ -36,9 +36,8 @@ write('llms.txt', site.llms());
 write('llms-full.txt', site.llms(true));
 write('site.webmanifest', JSON.stringify({ name: 'Brand Set Go', short_name: 'Brand Set Go', start_url: '/', display: 'browser', background_color: '#ffffff', theme_color: '#ff4a1c', icons: [192, 512].map((x) => ({ src: `/img/icon-${x}.png`, sizes: `${x}x${x}`, type: 'image/png' })) }));
 
-const host = new URL(s.siteUrl).host, other = host.startsWith('www.') ? host.slice(4) : `www.${host}`;
-write('_redirects', `https://${other}/*  ${s.siteUrl}/:splat  301!
-/portfolio  /work  301
+// www -> main address is set in the host's dashboard: Cloudflare does not accept domain rules in this file.
+write('_redirects', `/portfolio  /work  301
 /clients  /work  301
 /why  /about  301
 /blog  /guides  301
