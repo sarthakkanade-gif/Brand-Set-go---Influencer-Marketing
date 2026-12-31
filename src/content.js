@@ -15,8 +15,8 @@ export const contact = () => ({
 export const digits = (p) => p.replace(/\D/g, '');
 
 export const clients = [
-  ['nestling', 'Nestling Dreams', 560, 366], ['nivana', 'Nivana Jewellery and Accessories', 285, 282], ['sumodidi', 'Sumo Didi, a Hindi ZEE5 Original', 420, 289],
-  ['naturesactiv', 'Natures Activ', 420, 151], ['minifilms', 'Mini Films', 299, 290], ['mythomagic', 'MythoMagic', 394, 300], ['beorganic', 'Be Organic', 280, 140],
+  ['nestling', 'Nestling Dreams', 460, 295], ['nivana', 'Nivana Jewellery and Accessories', 279, 278], ['sumodidi', 'Sumo Didi, a Hindi ZEE5 Original', 384, 233],
+  ['naturesactiv', 'Natures Activ', 420, 151], ['minifilms', 'Mini Films', 299, 290], ['mythomagic', 'MythoMagic', 394, 300], ['beorganic', 'Be Organic', 267, 103],
   ['city', 'City Professionals', 420, 159], ['recex', 'Recex Recruitment Exchange', 349, 300], ['aars', 'aars', 395, 109]
 ];
 

@@ -9,19 +9,18 @@ const projects = () => all('SELECT * FROM projects WHERE published=1 ORDER BY so
 const testimonials = () => all('SELECT * FROM testimonials WHERE published=1 ORDER BY sort, id');
 const filled = (s) => s.faq.map(([q, a]) => [q, fill(a, s)]);
 
-const logo = ([f, n, w, h]) => `<li class="l-${f}"><img src="/img/${f}.webp" alt="${esc(n)}" width="${w}" height="${h}" loading="lazy"></li>`;
+// Every logo gets the same visual area, whatever its shape, so none looks bigger than the rest.
+const logo = ([f, n, w, h]) => `<li><img src="/img/brands/${f}.webp" alt="${esc(n)}" width="${w}" height="${h}" loading="lazy" style="--w:${Math.min(76, Math.sqrt(30 * w / h) * 7.6).toFixed(1)}%"></li>`;
 const logos = () => `<ul class="logos">${clients.map(logo).join('')}</ul>`;
-const logoStrip = () => `<div class="strip"><ul class="run">${clients.map(logo).join('')}</ul><ul class="run" aria-hidden="true">${clients.map(logo).join('').replace(/alt="[^"]*"/g, 'alt=""')}</ul></div>`;
 // Large moving title. Screen readers and search engines get one normal heading.
 const bigTitle = (t, tag = 'h2') => `<${tag} class="sr">${t}</${tag}><div class="big" aria-hidden="true"><div class="run">${`<span>${t}</span>`.repeat(5)}</div><div class="run">${`<span>${t}</span>`.repeat(5)}</div></div>`;
 const serviceRows = () => `<ul class="grid">${services.map((s) => `<li><a href="/services/${s.slug}" data-track="Service: ${s.name}"><h3>${s.name}</h3><p>${s.short}</p><span class="from">from <b>${inr(priceOf(s))}</b> ${s.unit}</span></a></li>`).join('')}</ul>`;
 const stepList = () => `<ol class="line">${steps.map(([t, d], i) => `<li><span class="n">${i + 1}</span><h3>${t}</h3><p>${d}</p></li>`).join('')}</ol>`;
 const wall = () => {
-  const card = (x) => (x.image ? `<div class="w pic"><img src="${esc(x.image)}" alt="" loading="lazy"></div>` : `<div class="w"><b>${x.name}</b><p>${x.short}</p></div>`);
-  const pics = clients.filter(([f]) => ['sumodidi', 'nestling', 'mythomagic', 'nivana', 'minifilms', 'beorganic'].includes(f)).map(([f]) => ({ image: `/img/${f}.webp` }));
-  const mix = services.flatMap((s, i) => [s, pics[i]]);
+  const card = (x) => `<div class="w"><b>${x.name}</b><p>${x.short}</p></div>`;
+  const mix = [...services, ...services.slice(0, 3)];
   const row = (l) => `<div class="run">${l.map(card).join('')}</div>`;
-  const back = [...mix.slice(5), ...mix.slice(0, 5)];
+  const back = [...mix.slice(4), ...mix.slice(0, 4)];
   return `<div class="wall" aria-hidden="true"><div>${row(mix)}${row(mix)}</div><div class="rev">${row(back)}${row(back)}</div></div>`;
 };
 const stack = () => `<div class="stack">${services.map((s, i) => `<article class="k${i + 1}" style="--i:${i}"><h3><a href="/services/${s.slug}" data-track="Service: ${s.name}">${s.name}</a></h3><p>${s.includes.slice(0, 4).map(([t]) => t).join(', ')}.</p><p>${s.short}</p></article>`).join('')}</div>`;
@@ -47,7 +46,7 @@ export function home() {
   <div class="stage"><span class="chip c1">Creators</span><span class="chip c2">Reels</span><span class="chip c3">AI video</span><span class="chip c4">Design</span><span class="chip c5">Books</span><span class="chip c6">Apps</span>
   <button class="cat" type="button" aria-label="Say hello to our mascot" data-track="Hero mascot"><img src="/img/mascot.webp" alt="" width="425" height="640" fetchpriority="high"></button></div>
 </div></section>
-<section class="clients"><h2 class="small">10+ brands have worked with us</h2>${logoStrip()}</section>
+<section class="wrap clients"><h2 class="small">10+ brands have worked with us</h2>${logos()}</section>
 ${wall()}
 <section>${bigTitle('Work')}<div class="wrap sec">${projectCards(projects().slice(0, 4))}<p class="mid"><a class="btn" href="/work" data-track="Home: See all work">See all work</a></p></div></section>
 <section class="waves">${bigTitle('Process')}<div class="wrap sec">${stepList()}</div></section>
