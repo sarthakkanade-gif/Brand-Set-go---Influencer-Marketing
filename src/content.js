@@ -96,10 +96,12 @@ export const fill = (t, s) => t.replaceAll('{price}', inr(priceOf(s))).replaceAl
 export const metaFor = (s) => s.description.replace(inr(s.from), inr(priceOf(s)));
 export const svc = (slug) => services.find((s) => s.slug === slug);
 
-export const phases = [
-  ['Brand', 'We learn, then plan', 'Tell us about your business, your customers and what you want to change. You get a clear plan with scope, dates and price before any work starts.'],
-  ['Set', 'We make the work', 'Our team creates the content, designs, videos or creator shortlist. You review drafts and we refine them together.'],
-  ['Go', 'We launch and improve', 'Work goes live as agreed. Then we look at feedback and results, tell you plainly what happened, and adjust.']
+export const steps = [
+  ['Understand', 'We learn about your business, your customers and what you want to change.'],
+  ['Strategise', 'You get a clear plan with scope, dates and price before any work starts.'],
+  ['Create', 'Our team makes the content, designs, videos or creator shortlist. You review the drafts.'],
+  ['Execute', 'Work goes live as agreed. We handle the posting, coordination and follow-ups.'],
+  ['Optimise', 'We look at feedback and results, tell you plainly what happened, and improve.']
 ];
 
 export const reasons = [

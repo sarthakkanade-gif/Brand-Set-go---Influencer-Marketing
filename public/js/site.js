@@ -111,6 +111,21 @@
   d.addEventListener('click', (e) => { if (!buddy.contains(e.target)) chat(false); });
   d.addEventListener('keydown', (e) => { if (e.key === 'Escape') { chat(false); toggle(false); } });
 
+  // The process line fills and its steps light up as they reach the middle of the screen.
+  const line = d.querySelector('.line');
+  if (line) {
+    line.classList.add('js');
+    let wait = false;
+    const light = () => {
+      wait = false;
+      const r = line.getBoundingClientRect(), mid = innerHeight * 0.62;
+      line.style.setProperty('--fill', Math.max(0, Math.min(1, (mid - r.top) / r.height)).toFixed(3));
+      for (const li of line.children) li.classList.toggle('lit', li.getBoundingClientRect().top < mid);
+    };
+    addEventListener('scroll', () => { if (!wait) { wait = true; requestAnimationFrame(light); } }, { passive: true });
+    addEventListener('resize', light); light();
+  }
+
   const cat = d.querySelector('.cat');
   if (cat) {
     cat.addEventListener('click', () => { cat.classList.remove('hop'); void cat.offsetWidth; cat.classList.add('hop'); });

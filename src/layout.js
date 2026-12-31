@@ -53,9 +53,9 @@ ${verify.map(([n, v]) => `<meta name="${n}" content="${esc(v)}">`).join('\n')}
 <meta property="og:site_name" content="${company.name}"><meta property="og:locale" content="en_IN"><meta property="og:type" content="${type}">
 <meta property="og:title" content="${esc(full)}"><meta property="og:description" content="${esc(description)}"><meta property="og:url" content="${esc(abs(p))}">
 <meta property="og:image" content="${esc(abs(image))}"><meta name="twitter:card" content="summary_large_image">
-<meta name="theme-color" content="#ff4a1c">
+<meta name="theme-color" content="#0d0d0f">
 <link rel="icon" href="/img/icon-48.png" sizes="48x48"><link rel="icon" href="/img/icon-192.png" sizes="192x192"><link rel="apple-touch-icon" href="/img/icon-180.png"><link rel="manifest" href="/site.webmanifest">
-<link rel="preload" href="/fonts/bodoni.woff2" as="font" type="font/woff2" crossorigin><link rel="preload" href="/fonts/anek.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="preload" href="/fonts/syne.woff2" as="font" type="font/woff2" crossorigin><link rel="preload" href="/fonts/anek.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="stylesheet" href="${asset('/css/site.css')}">
 <script src="${asset('/js/site.js')}" defer></script>
 ${ld({ '@context': 'https://schema.org', '@graph': [orgSchema(), { '@type': 'WebSite', '@id': `${SITE_URL}/#website`, url: `${SITE_URL}/`, name: company.name, publisher: { '@id': ORG }, inLanguage: 'en-IN' }, ...schema] })}
@@ -63,9 +63,10 @@ ${ld({ '@context': 'https://schema.org', '@graph': [orgSchema(), { '@type': 'Web
 <body class="${cls}"${STATIC ? ` data-static data-sheet="${esc(SHEET_URL)}" data-ga="${esc(GA_ID)}" data-wa="${digits(c.phone)}"` : ''}>
 <a class="skip" href="#main">Skip to content</a>
 <header class="top">
-  <a class="logo" href="/" aria-label="Brand Set Go home"><img src="/img/logo.webp" alt="Brand Set Go" width="420" height="300"></a>
+  <a class="logo" href="/" aria-label="Brand Set Go home"><img src="/img/logo-white.webp" alt="Brand Set Go" width="420" height="300"></a>
   <button class="burger" type="button" aria-expanded="false" aria-controls="menu">Menu</button>
-  <nav id="menu" aria-label="Main">${nav.map(([u, n]) => `<a href="${u}"${on(u)}>${n}</a>`).join('')}<a class="btn" href="/contact" data-track="Header: Get a quote">Get a quote</a></nav>
+  <nav id="menu" aria-label="Main">${nav.map(([u, n]) => `<a href="${u}"${on(u)}>${n}</a>`).join('')}</nav>
+  <a class="btn" href="/contact" data-track="Header: Get a quote">Get a quote</a>
 </header>
 <main id="main">
 ${body}

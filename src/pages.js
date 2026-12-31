@@ -1,7 +1,7 @@
 import { all, get } from './db.js';
 import { esc, markdown, fmtDate } from './util.js';
 import { page, crumbs, crumbSchema, faqSchema, faqList, abs, ORG } from './layout.js';
-import { company, contact, digits, clients, services, svc, inr, priceOf, fill, metaFor, phases, reasons, extras, faqs, roles, forms } from './content.js';
+import { company, contact, digits, clients, services, svc, inr, priceOf, fill, metaFor, steps, reasons, extras, faqs, roles, forms } from './content.js';
 import { SITE_URL, STATIC, SHEET_URL, GA_ID } from './config.js';
 
 const posts = (n = 100) => all('SELECT * FROM posts WHERE published=1 ORDER BY created DESC, id LIMIT ?', n);
@@ -9,10 +9,24 @@ const projects = () => all('SELECT * FROM projects WHERE published=1 ORDER BY so
 const testimonials = () => all('SELECT * FROM testimonials WHERE published=1 ORDER BY sort, id');
 const filled = (s) => s.faq.map(([q, a]) => [q, fill(a, s)]);
 
-const logos = () => `<ul class="logos">${clients.map(([f, n, w, h]) => `<li class="l-${f}"><img src="/img/${f}.webp" alt="${esc(n)}" width="${w}" height="${h}" loading="lazy"></li>`).join('')}</ul>`;
-const serviceRows = () => `<ul class="rows">${services.map((s) => `<li><a href="/services/${s.slug}" data-track="Service: ${s.name}"><h3>${s.name}</h3><p>${s.short}</p><span class="from">from <b>${inr(priceOf(s))}</b> ${s.unit}</span></a></li>`).join('')}</ul>`;
-const phaseList = () => `<ol class="phases">${phases.map(([k, t, d]) => `<li><span class="phase">${k}</span><h3>${t}</h3><p>${d}</p></li>`).join('')}</ol>`;
-const cta = (h = 'Ready when you are.', p = 'Tell us what you are working on. We reply within two working days.') => `<section class="go"><div class="wrap"><h2>${h}</h2><p>${p}</p><div class="acts"><a class="btn dark" href="/contact" data-track="Footer band: Get a quote">Get a quote</a><a class="link" href="https://wa.me/${digits(contact().phone)}" data-track="Footer band: WhatsApp">or message us on WhatsApp</a></div></div></section>`;
+const logo = ([f, n, w, h]) => `<li class="l-${f}"><img src="/img/${f}.webp" alt="${esc(n)}" width="${w}" height="${h}" loading="lazy"></li>`;
+const logos = () => `<ul class="logos">${clients.map(logo).join('')}</ul>`;
+const logoStrip = () => `<div class="strip"><ul class="run">${clients.map(logo).join('')}</ul><ul class="run" aria-hidden="true">${clients.map(logo).join('').replace(/alt="[^"]*"/g, 'alt=""')}</ul></div>`;
+// Large moving title. Screen readers and search engines get one normal heading.
+const bigTitle = (t, tag = 'h2') => `<${tag} class="sr">${t}</${tag}><div class="big" aria-hidden="true"><div class="run">${`<span>${t}</span>`.repeat(5)}</div><div class="run">${`<span>${t}</span>`.repeat(5)}</div></div>`;
+const serviceRows = () => `<ul class="grid">${services.map((s) => `<li><a href="/services/${s.slug}" data-track="Service: ${s.name}"><h3>${s.name}</h3><p>${s.short}</p><span class="from">from <b>${inr(priceOf(s))}</b> ${s.unit}</span></a></li>`).join('')}</ul>`;
+const stepList = () => `<ol class="line">${steps.map(([t, d], i) => `<li><span class="n">${i + 1}</span><h3>${t}</h3><p>${d}</p></li>`).join('')}</ol>`;
+const wall = () => {
+  const card = (x) => (x.image ? `<div class="w pic"><img src="${esc(x.image)}" alt="" loading="lazy"></div>` : `<div class="w"><b>${x.name}</b><p>${x.short}</p></div>`);
+  const pics = clients.filter(([f]) => ['sumodidi', 'nestling', 'mythomagic', 'nivana', 'minifilms', 'beorganic'].includes(f)).map(([f]) => ({ image: `/img/${f}.webp` }));
+  const mix = services.flatMap((s, i) => [s, pics[i]]);
+  const row = (l) => `<div class="run">${l.map(card).join('')}</div>`;
+  const back = [...mix.slice(5), ...mix.slice(0, 5)];
+  return `<div class="wall" aria-hidden="true"><div>${row(mix)}${row(mix)}</div><div class="rev">${row(back)}${row(back)}</div></div>`;
+};
+const stack = () => `<div class="stack">${services.map((s, i) => `<article class="k${i + 1}" style="--i:${i}"><h3><a href="/services/${s.slug}" data-track="Service: ${s.name}">${s.name}</a></h3><p>${s.includes.slice(0, 4).map(([t]) => t).join(', ')}.</p><p>${s.short}</p></article>`).join('')}</div>`;
+const prices = () => `<div class="prices">${[['influencer-marketing', 'Start with one'], ['social-media-management', 'Every month'], ['ai-video-production', 'Quick to try']].map(([slug, tag], i) => { const s = svc(slug); return `<article class="p${i + 1}"><span class="tag">${tag}</span><h3>${s.name}</h3><strong><small>from</small> ${inr(priceOf(s))}</strong><p>${s.unit}</p><ul>${s.includes.slice(0, 4).map(([t]) => `<li>${t}</li>`).join('')}</ul><a class="btn" href="/contact?service=${encodeURIComponent(s.name)}" data-track="Price card: ${s.name}">Get a quote</a></article>`; }).join('')}</div>`;
+const cta = (h = 'Ready when you are.', p = 'Tell us what you are working on. We reply within two working days.') => `<section class="wrap go"><div><h2>${h}</h2><p>${p}</p></div><div class="ask"><h3>Start with a quick message</h3><a class="btn" href="/contact" data-track="Footer band: Get a quote">Get a quote</a><a class="link" href="https://wa.me/${digits(contact().phone)}" data-track="Footer band: WhatsApp">or message us on WhatsApp</a></div></section>`;
 const quotes = () => { const t = testimonials(); return t.length ? `<section class="wrap sec"><h2>What clients say</h2><div class="quotes">${t.map((x) => `<figure><blockquote><p>${esc(x.quote)}</p></blockquote><figcaption><b>${esc(x.name)}</b>${x.role ? `<br>${esc(x.role)}` : ''}</figcaption></figure>`).join('')}</div></section>` : ''; };
 const projectCards = (list) => `<div class="work">${list.map((p) => { const inner = `<div class="shot">${p.image ? `<img src="${esc(p.image)}" alt="${esc(p.title)}" loading="lazy">` : `<span>${esc(p.title)}</span>`}</div><div class="cap"><h3>${esc(p.title)}</h3><p>${esc(p.summary)}</p><small>${esc(svc(p.service)?.name || '')}</small></div>`; return p.body ? `<a class="job" href="/work/${p.slug}" data-track="Project: ${esc(p.title)}">${inner}</a>` : `<article class="job">${inner}</article>`; }).join('')}</div>`;
 const postList = (list) => `<ul class="posts">${list.map((p) => `<li><a href="/guides/${p.slug}"><h3>${esc(p.title)}</h3><p>${esc(p.description)}</p></a></li>`).join('')}</ul>`;
@@ -26,19 +40,23 @@ export function home() {
     schema: [faqSchema(qa)],
     body: `
 <section class="hero"><div class="wrap">
-  <div class="say"><h1>Your brand, set to go<span class="dot">.</span></h1>
-  <p class="lead">Brand Set Go is a youth-driven creative agency in India. We run influencer marketing, manage social media, and make the design and video that go with them.</p>
-  <div class="acts"><a class="btn dark" href="/contact" data-track="Hero: Get a quote">Get a quote</a><a class="link" href="/services" data-track="Hero: See services">See services and starting prices</a></div></div>
-  <button class="cat" type="button" aria-label="Say hello to our mascot" data-track="Hero mascot"><img src="/img/mascot.webp" alt="" width="425" height="640" fetchpriority="high"></button>
+  <p class="pill"><i></i>Creative agency in India</p>
+  <h1>Your brand, <span class="wave">set to go.<svg viewBox="0 0 320 14" preserveAspectRatio="none" aria-hidden="true"><path d="M2 7q10-10 20 0t20 0 20 0 20 0 20 0 20 0 20 0 20 0 20 0 20 0 20 0 20 0 20 0 20 0 20 0 16 0"/></svg></span></h1>
+  <p class="lead">Brand Set Go is a youth-driven creative agency. We run influencer marketing, manage social media, and make the design and video that go with them.</p>
+  <div class="acts"><a class="btn" href="/contact" data-track="Hero: Get a quote">Get a quote</a><a class="btn quiet" href="/services" data-track="Hero: See services">See services</a></div>
+  <div class="stage"><span class="chip c1">Creators</span><span class="chip c2">Reels</span><span class="chip c3">AI video</span><span class="chip c4">Design</span><span class="chip c5">Books</span><span class="chip c6">Apps</span>
+  <button class="cat" type="button" aria-label="Say hello to our mascot" data-track="Hero mascot"><img src="/img/mascot.webp" alt="" width="425" height="640" fetchpriority="high"></button></div>
 </div></section>
-<section class="wrap sec clients"><h2 class="small">10+ brands have worked with us</h2>${logos()}</section>
-<section class="wrap sec"><div class="split"><h2>Six services, one young team</h2><p>Start with one or combine them. Every price here is a starting price, and your quote depends on the work.</p></div>${serviceRows()}</section>
-<section class="ink"><div class="wrap sec"><h2>Recent influencer work</h2>${projectCards(projects().slice(0, 4))}<a class="link" href="/work">See all work</a></div></section>
-<section class="wrap sec"><h2>How it works: Brand, Set, Go</h2>${phaseList()}</section>
+<section class="clients"><h2 class="small">10+ brands have worked with us</h2>${logoStrip()}</section>
+${wall()}
+<section>${bigTitle('Work')}<div class="wrap sec">${projectCards(projects().slice(0, 4))}<p class="mid"><a class="btn" href="/work" data-track="Home: See all work">See all work</a></p></div></section>
+<section class="waves">${bigTitle('Process')}<div class="wrap sec">${stepList()}</div></section>
+<section class="wrap sec what"><div><h2>Here is what we do</h2><p>Six services, one young team. Start with one or combine them.</p></div>${stack()}</section>
+<section>${bigTitle('Pricing')}<div class="wrap sec">${prices()}<p class="mid"><a class="link" href="/services">See starting prices for all six services</a></p></div></section>
 ${quotes()}
-<section class="creator"><div class="wrap"><div><h2>Make content? Work with us.</h2><p>Join our creator network and hear from us when a campaign fits your audience. Nano creators are welcome.</p></div><a class="btn" href="/creators" data-track="Home: Join as a creator">Join as a creator</a></div></section>
-<section class="wrap sec"><div class="split"><h2>Useful before you spend</h2><p>Plain guides to influencer marketing in India.</p></div>${postList(posts(4))}</section>
-<section class="wrap sec narrow"><h2>Questions brands ask us</h2>${faqList(qa)}<p><a class="link" href="/faq">Read all questions</a></p></section>
+<section class="wrap creator"><div><h2>Make content? Work with us.</h2><p>Join our creator network and hear from us when a campaign fits your audience. Nano creators are welcome.</p></div><a class="btn" href="/creators" data-track="Home: Join as a creator">Join as a creator</a></section>
+<section class="wrap sec"><h2>Useful before you spend</h2>${postList(posts(4))}</section>
+<section class="wrap sec ask2"><div><h2>Frequently asked <em>questions</em></h2><p>Prices, promises and how we work.</p><a class="link" href="/faq">Read all questions</a></div>${faqList(qa)}</section>
 ${cta()}`
   });
 }
@@ -71,8 +89,8 @@ export function servicePage(slug) {
 <aside class="pricebox"><p>Starts from</p><strong>${inr(priceOf(s))}</strong><p>${s.unit}</p><a class="btn" href="/contact?service=${encodeURIComponent(s.name)}" data-track="Service quote: ${s.name}">Get a quote</a><small>Tell us the scope and we will send the options that fit.</small></aside></section>
 ${s.table ? `<section class="wrap sec"><h2>${s.table.title}</h2><div class="tbl" tabindex="0"><table><thead><tr>${s.table.head.map((h) => `<th scope="col">${h}</th>`).join('')}</tr></thead><tbody>${s.table.rows.map((r) => `<tr><th scope="row">${r[0]}</th>${r.slice(1).map((d) => `<td>${d}</td>`).join('')}</tr>`).join('')}</tbody></table></div></section>` : ''}
 <section class="wrap sec narrow"><h2>Who it suits</h2><p class="lead">${s.fit}</p></section>
-${work.length ? `<section class="ink"><div class="wrap sec"><h2>${s.name} projects</h2>${projectCards(work)}</div></section>` : ''}
-<section class="wrap sec"><h2>How it works</h2>${phaseList()}</section>
+${work.length ? `<section><div class="wrap sec"><h2>${s.name} projects</h2>${projectCards(work)}</div></section>` : ''}
+<section class="wrap sec"><h2>How it works</h2>${stepList()}</section>
 <section class="wrap sec narrow"><h2>Common questions</h2>${faqList(faq)}</section>
 <section class="wrap sec"><h2>Other services</h2><ul class="pills">${services.filter((x) => x !== s).map((x) => `<li><a href="/services/${x.slug}">${x.name}</a></li>`).join('')}</ul></section>${cta()}`
   });
@@ -104,7 +122,7 @@ export function about() {
     schema: [crumbSchema(c), { '@type': 'AboutPage', url: abs('/about'), about: { '@id': ORG } }],
     body: `${head(c, 'Young team. Grown-up work.', `Brand Set Go was founded by ${company.founder} and is run by young people who live on the platforms brands want to win. We work remotely with clients across India.`)}
 <section class="wrap sec first"><h2>Why brands choose us</h2><dl class="inc two">${reasons.map(([t, d]) => `<div><dt>${t}</dt><dd>${d}</dd></div>`).join('')}</dl></section>
-<section class="ink"><div class="wrap sec"><h2>From brief to launch</h2>${phaseList()}</div></section><section class="wrap sec"><h2>Brands we have worked with</h2>${logos()}</section>${cta('Meet us on a call.')}`
+<section><div class="wrap sec"><h2>From brief to launch</h2>${stepList()}</div></section><section class="wrap sec"><h2>Brands we have worked with</h2>${logos()}</section>${cta('Meet us on a call.')}`
   });
 }
 
@@ -172,9 +190,9 @@ export const formPages = { brand: contactPage, creator: creators, career: career
 
 export function thanks(kind) {
   const m = { brand: 'We have your enquiry and will reply within two working days.', creator: 'You are on our list. We will message you when a campaign fits your audience.', career: 'We have your application. If it is a match, we will contact you.' }[kind] || 'We have your message.';
-  return page({ path: STATIC ? `/thank-you/${kind}` : '/thank-you', noindex: true, title: 'Thank you', description: 'Your message has been sent.', body: `<section class="head tall"><div class="wrap"><h1>Got it. Thank you.</h1><p class="lead">${m}</p><div class="acts"><a class="btn dark" href="/">Back to home</a><a class="link" href="/guides">Read our guides</a></div></div></section>` });
+  return page({ path: STATIC ? `/thank-you/${kind}` : '/thank-you', noindex: true, title: 'Thank you', description: 'Your message has been sent.', body: `<section class="head tall"><div class="wrap"><h1>Got it. Thank you.</h1><p class="lead">${m}</p><div class="acts"><a class="btn" href="/">Back to home</a><a class="link" href="/guides">Read our guides</a></div></div></section>` });
 }
-export const notFound = () => page({ path: '/404', noindex: true, title: 'Page not found', description: 'This page does not exist.', body: `<section class="head tall"><div class="wrap"><h1>This page wandered off.</h1><p class="lead">The link may be old or mistyped. Try one of these instead.</p><div class="acts"><a class="btn dark" href="/">Go to home</a><a class="link" href="/services">See services</a></div></div></section>` });
+export const notFound = () => page({ path: '/404', noindex: true, title: 'Page not found', description: 'This page does not exist.', body: `<section class="head tall"><div class="wrap"><h1>This page wandered off.</h1><p class="lead">The link may be old or mistyped. Try one of these instead.</p><div class="acts"><a class="btn" href="/">Go to home</a><a class="link" href="/services">See services</a></div></div></section>` });
 
 const staticPrivacy = (k) => `
 ## What you send us
