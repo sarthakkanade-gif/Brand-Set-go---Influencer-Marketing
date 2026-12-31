@@ -32,8 +32,14 @@ You need a paid Railway plan (Hobby is enough) because the site needs permanent 
    `RAILWAY_RUN_UID=0` lets the app claim the volume. The app then drops root access straight away.
 4. **Set the health check** path to `/healthz` in the deploy settings. Keep the service at one replica.
 5. **Deploy,** then generate a Railway domain under **Networking**. Open it and test every form and `/admin`.
-6. **Move the domain.** Add `www.brandsetgo.in` and `brandsetgo.in` as custom domains. Railway shows the DNS records to create, a CNAME and a TXT for each. Leave email (MX) records alone. The bare domain needs a DNS provider that supports CNAME flattening or ALIAS records, such as Cloudflare. Remove the domain from Netlify only when Railway shows both as verified.
-7. **Tell search engines.** Verify the site in Google Search Console and Bing Webmaster Tools (**Admin > Settings > Site verification**) and submit `https://www.brandsetgo.in/sitemap.xml`.
+6. **Move `www` to Railway.** The domain's DNS is managed at Hostinger.
+   - In Railway, add the custom domain `www.brandsetgo.in`. It shows a CNAME and a TXT record.
+   - In Netlify, remove `www.brandsetgo.in` from the site's domains if it is listed. Keep `brandsetgo.in`.
+   - In Hostinger's DNS zone, replace the existing `www` CNAME with Railway's value and add the TXT record.
+   - Do not touch the MX and other TXT records. They run your Google email.
+   - Wait until Railway shows the domain as verified and https://www.brandsetgo.in opens the new site.
+7. **Forward the bare domain.** Railway cannot serve `brandsetgo.in` through Hostinger DNS, so Netlify keeps it and forwards to `www`. Only after step 6 works, merge this branch into `main` if Netlify publishes from it. If it does not, upload the `netlify` folder in Netlify's Deploys page. Then set Railway to deploy from `main`.
+8. **Tell search engines.** Verify the site in Google Search Console and Bing Webmaster Tools (**Admin > Settings > Site verification**) and submit `https://www.brandsetgo.in/sitemap.xml`.
 
 After the first login, delete `ADMIN_PASSWORD` from the variables. It is only read when no admin exists.
 
