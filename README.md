@@ -14,25 +14,32 @@ Open http://localhost:3000. The admin panel is at http://localhost:3000/admin. O
 
 Run the tests with `npm test`.
 
-## Put it online
+## Put it online with Railway
 
-Use a host that runs Node or Docker **and keeps a persistent disk**, such as Railway, Render (paid plan with a disk) or a VPS. Vercel, Netlify and GitHub Pages will not work, because they would lose the database.
+You need a paid Railway plan (Hobby is enough) because the site needs permanent storage.
 
-1. Deploy this repository. A `Dockerfile` is included.
-2. Attach a persistent disk or volume at `/data`. It must be writable by user ID 1000 (`node`).
-3. Set these variables (see `.env.example`; the app reads them from the host, not from a file):
+1. **Create the project.** In Railway choose **New Project**, then deploy from the GitHub repository. In the service settings, set the branch to `claude/eager-archimedes-hi2hdi`. Railway finds the `Dockerfile` by itself. The first deploy stops with "No Railway volume found". That is expected.
+2. **Add storage.** Attach a volume to the service with mount path `/data`.
+3. **Add variables.** Open **Variables**, then the raw editor, and paste this with your own email and password:
 
-| Variable | Value |
-|---|---|
-| `SITE_URL` | `https://www.brandsetgo.in` |
-| `NODE_ENV` | `production` |
-| `DATA_DIR` | `/data` |
-| `ADMIN_EMAIL` | your login email |
-| `ADMIN_PASSWORD` | at least 10 characters, used only for the first start |
-| `TRUST_PROXY` | `1` behind the host's proxy, `0` if the app faces the internet directly |
+   ```
+   SITE_URL=https://www.brandsetgo.in
+   ADMIN_EMAIL=you@example.com
+   ADMIN_PASSWORD=choose-a-long-password
+   RAILWAY_RUN_UID=0
+   ```
 
-4. Point both `www.brandsetgo.in` and `brandsetgo.in` at the host. The app redirects one to the other.
-5. In Google Search Console and Bing Webmaster Tools, verify the site (**Settings > Site verification**) and submit `https://www.brandsetgo.in/sitemap.xml`.
+   `RAILWAY_RUN_UID=0` lets the app claim the volume. The app then drops root access straight away.
+4. **Set the health check** path to `/healthz` in the deploy settings. Keep the service at one replica.
+5. **Deploy,** then generate a Railway domain under **Networking**. Open it and test every form and `/admin`.
+6. **Move the domain.** Add `www.brandsetgo.in` and `brandsetgo.in` as custom domains. Railway shows the DNS records to create, a CNAME and a TXT for each. Leave email (MX) records alone. The bare domain needs a DNS provider that supports CNAME flattening or ALIAS records, such as Cloudflare. Remove the domain from Netlify only when Railway shows both as verified.
+7. **Tell search engines.** Verify the site in Google Search Console and Bing Webmaster Tools (**Admin > Settings > Site verification**) and submit `https://www.brandsetgo.in/sitemap.xml`.
+
+After the first login, delete `ADMIN_PASSWORD` from the variables. It is only read when no admin exists.
+
+## Other hosts
+
+Any host that runs Docker with a persistent disk works. Mount the disk at `/data`, set `SITE_URL`, `ADMIN_EMAIL` and `ADMIN_PASSWORD`, and see `.env.example` for the rest. Vercel, Netlify and GitHub Pages will not work, because they would lose the database.
 
 **Back up `/data` regularly.** It holds every form response and uploaded picture.
 

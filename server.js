@@ -2,7 +2,7 @@ import http from 'node:http';
 import fs from 'node:fs';
 import path from 'node:path';
 import zlib from 'node:zlib';
-import { SITE_URL, PORT, DATA_DIR, TRUST_PROXY, PROD } from './src/config.js';
+import { SITE_URL, PORT, DATA_DIR, IP_HEADER, PROD } from './src/config.js';
 import { run, prune } from './src/db.js';
 import { dayOf, limiter, safeEqual, sha } from './src/util.js';
 import { PUBLIC } from './src/layout.js';
@@ -25,7 +25,7 @@ const formOk = limiter(8, 60 * 60e3), eventOk = limiter(240, 60e3);
 
 const ipOf = (req) => {
   // Behind a proxy, only the last entry was added by it. Earlier ones can be forged by the visitor.
-  const f = TRUST_PROXY && String(req.headers['x-forwarded-for'] || '').split(',').pop().trim();
+  const f = IP_HEADER && String(req.headers[IP_HEADER] || '').split(',').pop().trim();
   return f || req.socket.remoteAddress || '';
 };
 const cookie = (req) => /(?:^|;\s*)bsg_admin=([^;]+)/.exec(req.headers.cookie || '')?.[1];
